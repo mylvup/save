@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>영상 저장하기</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1b1b1b; --sub:#6b6b6b; --line:#e6e3dd; --main:#1b1b1b; --ok:#1f7a4d; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    -webkit-text-size-adjust:100%; }
+  main { max-width:460px; margin:0 auto; padding:24px 18px calc(32px + env(safe-area-inset-bottom)); }
+  .brand { font-size:13px; color:var(--sub); letter-spacing:.02em; margin-bottom:14px; }
+  h1 { font-size:22px; line-height:1.35; margin:0 0 6px; word-break:keep-all; }
+  .sub { font-size:15px; color:var(--sub); margin:0 0 18px; line-height:1.5; word-break:keep-all; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .player { width:100%; aspect-ratio:9/16; max-height:56vh; background:#000; border-radius:12px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; color:#bbb; font-size:14px; }
+  .player video { width:100%; height:100%; object-fit:contain; background:#000; }
+  .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin:14px 0 6px; }
+  .bar > i { display:block; height:100%; width:0; background:var(--main); transition:width .2s; }
+  .meta { font-size:13px; color:var(--sub); display:flex; justify-content:space-between; gap:8px; }
+  .meta span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  button.big { display:block; width:100%; margin-top:16px; padding:19px 16px; font-size:19px; font-weight:700;
+    border:0; border-radius:14px; background:var(--main); color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button.big:disabled { background:#bdbab3; }
+  .guide { margin-top:16px; font-size:15px; line-height:1.6; word-break:keep-all; }
+  .guide b { font-weight:700; }
+  .msg { margin-top:14px; font-size:15px; line-height:1.55; word-break:keep-all; }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
+  .alt { margin-top:18px; font-size:13px; color:var(--sub); text-align:center; }
+  .alt a { color:var(--sub); }
+  .hidden { display:none !important; }
+  /* 링크 만들기 화면 */
+  label { display:block; font-size:14px; font-weight:600; margin:0 0 8px; }
+  textarea, input[type=text] { width:100%; font-size:15px; padding:12px; border:1px solid var(--line); border-radius:10px; font-family:inherit; background:#fff; }
+  textarea { min-height:96px; resize:vertical; }
+  .out { margin-top:14px; }
+  .out .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .out .row input { flex:1; font-size:13px; }
+  .out .row button { padding:11px 14px; border:0; border-radius:10px; background:var(--main); color:#fff; font-size:14px; font-weight:600; white-space:nowrap; }
+  .out .name { font-size:13px; color:var(--sub); margin-top:4px; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 대표님이 보는 저장 화면 -->
+  <section id="viewSave" class="hidden">
+    <div class="brand">광인소</div>
+    <h1 id="title">영상을 준비하고 있어요</h1>
+    <p class="sub" id="subtitle">잠시만 기다려 주세요</p>
+    <div class="card">
+      <div class="player" id="player">불러오는 중</div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="meta"><span id="fileName"></span><span id="pct">0%</span></div>
+      <button class="big" id="saveBtn" disabled>준비 중</button>
+      <div class="guide" id="guide"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="alt" id="alt"></div>
+  </section>
+
+  <!-- 카톡 안에서 열렸을 때 -->
+  <section id="viewInApp" class="hidden">
+    <div class="brand">광인소</div>
+    <h1>바깥 브라우저로 여는 중이에요</h1>
+    <p class="sub">화면이 바뀌지 않으면 아래 버튼을 눌러 주세요</p>
+    <button class="big" id="openOutBtn">사파리·크롬으로 열기</button>
+    <div class="guide">그래도 안 되면 오른쪽 위 <b>⋮</b> 또는 <b>공유 버튼</b>을 누르고 <b>다른 브라우저로 열기</b>를 눌러 주세요</div>
+  </section>
+
+  <!-- 팀용 링크 만들기 화면 -->
+  <section id="viewMake" class="hidden">
+    <div class="brand">광인소 · 팀용</div>
+    <h1>영상 저장 링크 만들기</h1>
+    <p class="sub">드라이브 영상 링크를 붙여넣으면 대표님께 보낼 링크가 나와요. 드라이브 공유는 "링크가 있는 모든 사용자"로 해 두세요. 여러 개는 줄마다 하나씩 넣으면 돼요</p>
+    <div class="card">
+      <label for="driveIn">드라이브 링크</label>
+      <textarea id="driveIn" placeholder="https://drive.google.com/file/d/.../view?usp=sharing"></textarea>
+      <div id="outs"></div>
+    </div>
+  </section>
+
+</main>
+<script>
+/* ===== 설정 ===== */
+// 구글 클라우드에서 만든 API 키 (드라이브 API만, 이 사이트 주소에서만 쓰이게 제한해 둔 키)
+const API_KEY = 'PUT_API_KEY_HERE';
+/* ================= */
+
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const ua = navigator.userAgent || '';
+const isKakao = /KAKAOTALK/i.test(ua);
+const isAndroid = /Android/i.test(ua);
+const isIOS = !isAndroid && (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+function extractId(s) {
+  s = (s || '').trim();
+  if (!s) return '';
+  let m = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  if (m) return m[1];
+  if (/^[a-zA-Z0-9_-]{20,}$/.test(s)) return s;
+  return '';
+}
+
+function show(id) { ['viewSave','viewInApp','viewMake'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
+
+function fmtMB(n) { return (n / 1048576).toFixed(n > 104857600 ? 0 : 1) + 'MB'; }
+
+/* ---------- 링크 만들기 ---------- */
+function initMake() {
+  show('viewMake');
+  const base = location.origin + location.pathname;
+  const render = async () => {
+    const lines = $('driveIn').value.split(/\s+/).filter(Boolean);
+    const box = $('outs'); box.innerHTML = '';
+    for (const line of lines) {
+      const id = extractId(line);
+      const wrap = document.createElement('div'); wrap.className = 'out';
+      if (!id) { wrap.innerHTML = '<div class="msg bad">드라이브 링크가 아닌 것 같아요</div>'; box.appendChild(wrap); continue; }
+      const link = base + '?id=' + id;
+      wrap.innerHTML = '<div class="row"><input type="text" readonly><button>복사</button></div><div class="name">확인 중</div>';
+      wrap.querySelector('input').value = link;
+      wrap.querySelector('button').onclick = async (e) => {
+        try { await navigator.clipboard.writeText(link); } catch (_) { wrap.querySelector('input').select(); document.execCommand('copy'); }
+        e.target.textContent = '복사됨'; setTimeout(() => e.target.textContent = '복사', 1500);
+      };
+      box.appendChild(wrap);
+      // 공유 설정이 제대로 됐는지 미리 확인
+      try {
+        const meta = await getMeta(id);
+        wrap.querySelector('.name').textContent = '✓ ' + meta.name + (meta.size ? ' · ' + fmtMB(+meta.size) : '');
+      } catch (err) {
+        wrap.querySelector('.name').innerHTML = '<span style="color:var(--bad)">' + err.message + '</span>';
+      }
+    }
+  };
+  let t; $('driveIn').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 300); });
+}
+
+/* ---------- 드라이브 ---------- */
+async function getMeta(id) {
+  if (qs.get('test')) return { name: qs.get('name') || 'test.mp4', mimeType: 'video/mp4', size: 0 };
+  if (!API_KEY || API_KEY === 'PUT_API_KEY_HERE') throw new Error('아직 API 키가 연결되지 않았어요');
+  const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id)
+    + '?fields=name,size,mimeType&supportsAllDrives=true&key=' + API_KEY;
+  const r = await fetch(url);
+  if (!r.ok) {
+    if (r.status === 404) throw new Error('영상을 찾을 수 없어요. 드라이브 공유가 "링크가 있는 모든 사용자"인지 확인해 주세요');
+    if (r.status === 403) throw new Error('영상을 열 권한이 없어요. 드라이브 공유 설정을 확인해 주세요');
+    throw new Error('영상 정보를 불러오지 못했어요 (' + r.status + ')');
+  }
+  return r.json();
+}
+
+function mediaUrl(id) {
+  if (qs.get('test')) return qs.get('src');
+  return 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id)
+    + '?alt=media&supportsAllDrives=true&acknowledgeAbuse=false&key=' + API_KEY;
+}
+
+async function download(url, total, onProgress) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('영상을 받지 못했어요 (' + r.status + ')');
+  total = total || +r.headers.get('content-length') || 0;
+  if (!r.body || !r.body.getReader) { const b = await r.blob(); onProgress(1); return b; }
+  const reader = r.body.getReader(); const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    onProgress(total ? got / total : 0, got);
+  }
+  onProgress(1, got);
+  return new Blob(chunks, { type: r.headers.get('content-type') || 'video/mp4' });
+}
+
+/* ---------- 저장 화면 ---------- */
+let readyFile = null, readyUrl = null;
+
+async function initSave(id) {
+  show('viewSave');
+  $('alt').innerHTML = '<a href="https://drive.google.com/file/d/' + id + '/view" rel="noopener">드라이브에서 직접 열기</a>';
+  $('guide').innerHTML = isIOS
+    ? '<b>저장하기</b>를 누르고, 아래에서 올라오는 창에서 <b>동영상 저장</b>을 누르면 사진첩에 들어가요'
+    : isAndroid
+      ? '<b>저장하기</b>를 누르면 갤러리의 <b>다운로드</b> 앨범에 들어가요'
+      : '<b>저장하기</b>를 누르면 다운로드 폴더에 저장돼요';
+
+  let meta;
+  try { meta = await getMeta(id); }
+  catch (err) { return fail(err.message); }
+
+  const name = /\.[a-z0-9]{2,4}$/i.test(meta.name) ? meta.name : (meta.name + '.mp4');
+  const type = (meta.mimeType && meta.mimeType.startsWith('video/')) ? meta.mimeType : 'video/mp4';
+  const size = +meta.size || 0;
+  $('fileName').textContent = name + (size ? ' · ' + fmtMB(size) : '');
+  $('title').textContent = '영상을 받고 있어요';
+  $('subtitle').textContent = '다 받아지면 저장하기 버튼이 켜져요';
+
+  let blob;
+  try {
+    blob = await download(mediaUrl(id), size, (p) => {
+      const pct = Math.min(100, Math.round(p * 100));
+      $('barFill').style.width = pct + '%'; $('pct').textContent = pct + '%';
+      $('saveBtn').textContent = '받는 중 ' + pct + '%';
+    });
+  } catch (err) { return fail(err.message + '. 와이파이를 확인하고 다시 열어 주세요'); }
+
+  readyFile = new File([blob], name, { type });
+  readyUrl = URL.createObjectURL(readyFile);
+  $('player').innerHTML = '';
+  const v = document.createElement('video');
+  v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.muted = false;
+  // 첫 화면이 검게 나오지 않게 살짝 앞 장면을 보여 줌
+  v.addEventListener('loadedmetadata', () => { try { v.currentTime = Math.min(0.1, v.duration || 0); } catch (_) {} }, { once: true });
+  v.src = readyUrl;
+  $('player').appendChild(v);
+  $('title').textContent = '영상이 준비됐어요';
+  $('subtitle').textContent = '아래 저장하기를 눌러 주세요';
+  $('saveBtn').disabled = false; $('saveBtn').textContent = isIOS ? '사진첩에 저장하기' : '갤러리에 저장하기';
+  if (!isIOS && !isAndroid) $('saveBtn').textContent = '저장하기';
+}
+
+function fail(text) {
+  $('title').textContent = '영상을 열지 못했어요';
+  $('subtitle').textContent = '';
+  $('player').textContent = '';
+  $('saveBtn').classList.add('hidden');
+  $('guide').textContent = '';
+  $('msg').className = 'msg bad'; $('msg').textContent = text;
+}
+
+function saveByDownload() {
+  const a = document.createElement('a');
+  a.href = readyUrl; a.download = readyFile.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  $('msg').className = 'msg ok';
+  $('msg').textContent = isAndroid ? '저장을 시작했어요. 갤러리 > 다운로드 앨범에서 볼 수 있어요' : '다운로드 폴더에 저장했어요';
+}
+
+$('saveBtn').addEventListener('click', async () => {
+  if (!readyFile) return;
+  $('msg').textContent = '';
+  // 아이폰: 공유 창 → "동영상 저장" 으로 사진첩에 바로 들어감
+  if (isIOS && navigator.canShare && navigator.canShare({ files: [readyFile] })) {
+    try {
+      await navigator.share({ files: [readyFile] });
+      $('msg').className = 'msg ok';
+      $('msg').textContent = '"동영상 저장"을 누르셨다면 사진첩에 들어갔어요';
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        $('msg').className = 'msg'; $('msg').textContent = '창을 닫으셨어요. 다시 누르고 "동영상 저장"을 골라 주세요';
+      } else {
+        $('msg').className = 'msg bad'; $('msg').textContent = '저장 창을 열지 못했어요. 한 번 더 눌러 주세요';
+      }
+    }
+    return;
+  }
+  if (isIOS) {
+    // 아주 오래된 iOS: 파일 앱으로 받아짐
+    saveByDownload();
+    $('msg').className = 'msg';
+    $('msg').textContent = '이 아이폰은 사진첩에 바로 넣을 수 없어서 파일 앱에 받아졌어요. 파일 앱에서 영상을 누르고 공유 → 동영상 저장을 눌러 주세요';
+    return;
+  }
+  saveByDownload();
+});
+
+/* ---------- 시작 ---------- */
+(function start() {
+  const id = extractId(qs.get('id') || '');
+  if (!id && !qs.get('test')) return initMake();
+  if (isKakao) {
+    const out = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    show('viewInApp');
+    $('openOutBtn').onclick = () => { location.href = out; };
+    location.href = out;
+    return;
+  }
+  initSave(id || 'test');
+})();
+</script>
+</body>
+</html>
