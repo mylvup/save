@@ -186,7 +186,7 @@ async function initSave(id) {
   show('viewSave');
   $('alt').innerHTML = '<a href="https://drive.google.com/file/d/' + id + '/view" rel="noopener">드라이브에서 직접 열기</a>';
   $('guide').innerHTML = isIOS
-    ? '<b>저장하기</b>를 누르고, 아래에서 올라오는 창에서 <b>동영상 저장</b>을 누르면 사진첩에 들어가요'
+    ? '<b>저장하기</b>를 누르고, 아래에서 올라오는 창에서 <b>비디오 저장</b>을 누르면 사진첩에 들어가요'
     : isAndroid
       ? '<b>저장하기</b>를 누르면 갤러리의 <b>다운로드</b> 앨범에 들어가요'
       : '<b>저장하기</b>를 누르면 다운로드 폴더에 저장돼요';
@@ -246,15 +246,15 @@ function saveByDownload() {
 $('saveBtn').addEventListener('click', async () => {
   if (!readyFile) return;
   $('msg').textContent = '';
-  // 아이폰: 공유 창 → "동영상 저장" 으로 사진첩에 바로 들어감
+  // 아이폰: 공유 창 → "비디오 저장" 으로 사진첩에 바로 들어감
   if (isIOS && navigator.canShare && navigator.canShare({ files: [readyFile] })) {
     try {
       await navigator.share({ files: [readyFile] });
       $('msg').className = 'msg ok';
-      $('msg').textContent = '"동영상 저장"을 누르셨다면 사진첩에 들어갔어요';
+      $('msg').textContent = '"비디오 저장"을 누르셨다면 사진첩에 들어갔어요';
     } catch (err) {
       if (err && err.name === 'AbortError') {
-        $('msg').className = 'msg'; $('msg').textContent = '창을 닫으셨어요. 다시 누르고 "동영상 저장"을 골라 주세요';
+        $('msg').className = 'msg'; $('msg').textContent = '창을 닫으셨어요. 다시 누르고 "비디오 저장"을 골라 주세요';
       } else {
         $('msg').className = 'msg bad'; $('msg').textContent = '저장 창을 열지 못했어요. 한 번 더 눌러 주세요';
       }
@@ -265,7 +265,7 @@ $('saveBtn').addEventListener('click', async () => {
     // 아주 오래된 iOS: 파일 앱으로 받아짐
     saveByDownload();
     $('msg').className = 'msg';
-    $('msg').textContent = '이 아이폰은 사진첩에 바로 넣을 수 없어서 파일 앱에 받아졌어요. 파일 앱에서 영상을 누르고 공유 → 동영상 저장을 눌러 주세요';
+    $('msg').textContent = '이 아이폰은 사진첩에 바로 넣을 수 없어서 파일 앱에 받아졌어요. 파일 앱에서 영상을 누르고 공유 → 비디오 저장을 눌러 주세요';
     return;
   }
   saveByDownload();
